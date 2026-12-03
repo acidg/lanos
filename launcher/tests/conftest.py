@@ -22,6 +22,7 @@ def game_json(**overrides) -> dict:
         "directory": "$instance",
         "gamescope": False,
         "fps_counter": False,
+        "grab_cursor": False,
         "resolution": {"width": 1024, "height": 768},
         "configs": [],
         "configure": None,

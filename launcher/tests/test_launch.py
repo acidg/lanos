@@ -177,6 +177,14 @@ def test_gamescope_draws_the_fps_counter(packages, tmp_path, locations, player):
     assert "--mangoapp" in command[: command.index("--")]
 
 
+def test_gamescope_grabs_the_cursor(packages, tmp_path, locations, player):
+    game = make_game(packages, tmp_path, gamescope=True, grab_cursor=True)
+
+    command = launch.prepare(game, player, NATIVE, locations).command
+
+    assert command.index("--force-grab-cursor") < command.index("--")
+
+
 def test_no_fps_counter_by_default(packages, tmp_path, locations, player):
     game = make_game(packages, tmp_path, gamescope=True)
 

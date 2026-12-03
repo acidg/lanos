@@ -55,6 +55,7 @@ def gamescope_command(
     native: Mode,
     values: dict[str, str],
     fps_counter: bool,
+    grab_cursor: bool,
     display_gpu: str | None = None,
 ) -> list[str]:
     """Fullscreen at the native resolution, with the game rendering at the resolution
@@ -73,6 +74,8 @@ def gamescope_command(
     ]  # fmt: skip
     if fps_counter:
         command.append("--mangoapp")
+    if grab_cursor:
+        command.append("--force-grab-cursor")
     if display_gpu:
         command += ["--prefer-vk-device", display_gpu]
     return command + ["--"]
@@ -100,7 +103,9 @@ def prepare(
     command = configure.render_command(game, values)
     if game.gamescope if use_gamescope is None else use_gamescope:
         command = (
-            gamescope_command(native, values, game.fps_counter, gpu.display_gpu(native.output))
+            gamescope_command(
+                native, values, game.fps_counter, game.grab_cursor, gpu.display_gpu(native.output)
+            )
             + command
         )
     directory = Path(configure.render(game.directory, values, f"{game.id} directory"))

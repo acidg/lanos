@@ -59,6 +59,8 @@ class Game:
     gamescope: bool
     # gamescope draws MangoHud's frame rate over the game.
     fps_counter: bool
+    # gamescope keeps the mouse inside the game.
+    grab_cursor: bool
     # None means the display's native resolution.
     resolution: Resolution | None
     configs: tuple[ConfigFile, ...]
@@ -101,8 +103,9 @@ def _parse(data: dict) -> Game:
         env=dict(data["env"]),
         directory=data["directory"],
         gamescope=data["gamescope"],
-        # Packages built before the option have none.
+        # Packages built before these options have neither.
         fps_counter=data.get("fps_counter", False),
+        grab_cursor=data.get("grab_cursor", False),
         resolution=Resolution(**resolution) if resolution else None,
         configs=configs,
         configure_hook=Path(data["configure"]) if data["configure"] else None,
