@@ -66,6 +66,15 @@
     Autolock=false
     LockOnResume=false
   '';
+  # An idle stick neither suspends nor dims or turns off the screen, even on battery.
+  environment.etc."xdg/powerdevilrc".text = pkgs.lib.concatMapStrings (profile: ''
+    [${profile}][Display]
+    DimDisplayWhenIdle=false
+    TurnOffDisplayWhenIdle=false
+
+    [${profile}][SuspendAndShutdown]
+    AutoSuspendAction=0
+  '') [ "AC" "Battery" "LowBattery" ];
   # On a laptop without a mouse, players walk with the keys and aim with the touchpad
   # at the same time, which disable-while-typing would block.
   environment.etc."xdg/kcminputrc".text = ''
