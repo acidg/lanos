@@ -44,3 +44,7 @@ def log_dir() -> Path:
 
 def applications_dir() -> Path:
     return _xdg("XDG_DATA_HOME", ".local/share") / "applications"
+
+
+def settings_file() -> Path:
+    return _xdg("XDG_CONFIG_HOME", ".config") / "lanbox" / "settings.toml"

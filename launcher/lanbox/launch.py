@@ -58,8 +58,15 @@ def gamescope_command(native: Mode, values: dict[str, str], fps_counter: bool) -
     return command + ["--"]
 
 
-def prepare(game: Game, profile: Profile, native: Mode, where: Locations) -> Prepared:
-    """Render the game's configs and return how to start it."""
+def prepare(
+    game: Game,
+    profile: Profile,
+    native: Mode,
+    where: Locations,
+    use_gamescope: bool | None = None,
+) -> Prepared:
+    """Render the game's configs and return how to start it. use_gamescope, if set,
+    replaces the game's own choice."""
     roots = where.roots(game)
     instance.prepare(game, roots["instance"])
     values = configure.variables(game, profile, native, roots)
@@ -67,24 +74,32 @@ def prepare(game: Game, profile: Profile, native: Mode, where: Locations) -> Pre
     configure.run_hook(game, values, roots["instance"])
 
     command = configure.render_command(game, values)
-    if game.gamescope:
+    if game.gamescope if use_gamescope is None else use_gamescope:
         command = gamescope_command(native, values, game.fps_counter) + command
     directory = Path(configure.render(game.directory, values, f"{game.id} directory"))
     return Prepared(command, configure.render_env(game, values), directory)
 
 
-def run(game: Game, profile: Profile, native: Mode, where: Locations) -> Path:
+def run(
+    game: Game,
+    profile: Profile,
+    native: Mode,
+    where: Locations,
+    use_gamescope: bool | None = None,
+) -> Path:
     """Start the game and wait until it exits. Its output goes to a log file, which is
     returned; a nonzero exit raises LaunchError naming that log."""
     try:
         with instance.lock(where.roots(game)["instance"]):
-            return _run(game, profile, native, where)
+            return _run(game, profile, native, where, use_gamescope)
     except instance.InstanceBusy:
         raise LaunchError(f"{game.name} is already running.") from None
 
 
-def _run(game: Game, profile: Profile, native: Mode, where: Locations) -> Path:
-    prepared = prepare(game, profile, native, where)
+def _run(
+    game: Game, profile: Profile, native: Mode, where: Locations, use_gamescope: bool | None
+) -> Path:
+    prepared = prepare(game, profile, native, where, use_gamescope)
 
     where.log_dir.mkdir(parents=True, exist_ok=True)
     log_path = where.log_dir / f"{game.id}-{datetime.now():%Y%m%d-%H%M%S}.log"

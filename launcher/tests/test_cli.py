@@ -1,6 +1,7 @@
 import pytest
 
-from lanbox import cli, paths, profile
+from lanbox import cli, paths, profile, settings
+from lanbox.dialogs import Choice
 
 
 class FakeDialogs:
@@ -14,6 +15,13 @@ class FakeDialogs:
     def error(self, message):
         self.errors.append(message)
 
+    def select(self, text, choices):
+        self.choices = choices
+        return self.answers.pop(0) if self.answers else None
+
+    def info(self, message):
+        pass
+
 
 @pytest.fixture(autouse=True)
 def isolated(monkeypatch, tmp_path):
@@ -25,6 +33,7 @@ def isolated(monkeypatch, tmp_path):
 def use_dialogs(monkeypatch, answers):
     fake = FakeDialogs(answers)
     monkeypatch.setattr(cli.dialogs, "for_this_process", lambda: fake)
+    monkeypatch.setattr(cli.dialogs, "Desktop", lambda: fake)
     return fake
 
 
@@ -66,3 +75,23 @@ def test_manage_without_library_is_reported_in_a_dialog(monkeypatch):
     assert cli.main(["manage"]) == 1
 
     assert "no game library" in fake.errors[0]
+
+
+def test_gamescope_is_off_in_the_dialog_before_it_was_set(monkeypatch):
+    fake = use_dialogs(monkeypatch, [None])
+
+    assert cli.main(["gamescope"]) == 1
+
+    assert fake.choices == [Choice("off", "Aus / Off", True), Choice("on", "An / On", False)]
+
+
+def test_gamescope_choice_is_stored_and_offered_again(monkeypatch):
+    use_dialogs(monkeypatch, ["on"])
+    assert cli.main(["gamescope"]) == 0
+    assert settings.load(paths.settings_file()).gamescope is True
+
+    fake = use_dialogs(monkeypatch, ["off"])
+    assert cli.main(["gamescope"]) == 0
+
+    assert fake.choices[1].ticked is True
+    assert settings.load(paths.settings_file()).gamescope is False
