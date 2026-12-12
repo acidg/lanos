@@ -84,6 +84,15 @@ let
       default = "native";
       description = "Resolution the game renders at; gamescope scales it to the display.";
     };
+    icon = mkOption {
+      type = types.nullOr types.path;
+      default = null;
+      description = ''
+        Image (PNG or SVG) for the game's menu entry and desktop shortcut, e.g. the
+        game's own icon from lanos.iconFromExe or lanos.iconFromIco. Without one, a
+        generic game icon is used.
+      '';
+    };
     configs = mkOption {
       type = types.listOf configType;
       default = [ ];
@@ -140,6 +149,7 @@ let
       fps_counter = game.fpsCounter;
       resolution = parseResolution game.resolution;
       install = if game.install == null then null else "${game.install}";
+      icon = if game.icon == null then null else "${game.icon}";
       configs = map (config: {
         template = "${config.template}";
         inherit (config) target root;

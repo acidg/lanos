@@ -121,7 +121,7 @@ def desktop_entry(game: Game) -> str:
         "[Desktop Entry]\n"
         "Type=Application\n"
         f"Name={game.name}\n"
-        "Icon=applications-games\n"
+        f"Icon={game.icon or 'applications-games'}\n"
         "Categories=Game;\n"
         f"Exec=lanbox run {game.id}\n"
     )
