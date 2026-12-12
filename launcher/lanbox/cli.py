@@ -6,7 +6,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from . import dialogs, display, launch, library, manage, paths, profile
+from . import dialogs, display, launch, library, manage, paths, profile, settings
 from .configure import ConfigureError
 from .display import DisplayError
 from .manifest import Game, ManifestError, load_installed
@@ -17,7 +17,7 @@ NAME_QUESTION = "Spielername / Player name"
 STORE_DIR = "/nix/store"
 # Commands that ask through desktop dialogs even when started in a terminal, which then
 # only shows their progress.
-DESKTOP_COMMANDS = {"manage"}
+DESKTOP_COMMANDS = {"manage", "gamescope"}
 
 # Expected failures, reported to the player without a traceback.
 ERRORS = (
@@ -80,13 +80,49 @@ def cmd_name(args, ui) -> None:
 
 
 def cmd_configure(args, ui) -> None:
-    prepared = launch.prepare(_game(args.game), _profile(ui), display.detect(), _locations())
+    prepared = launch.prepare(
+        _game(args.game),
+        _profile(ui),
+        display.detect(),
+        _locations(),
+        settings.load(paths.settings_file()).gamescope,
+    )
     print(shlex.join(prepared.command))
 
 
 def cmd_run(args, ui) -> None:
-    log_path = launch.run(_game(args.game), _profile(ui), display.detect(), _locations())
+    log_path = launch.run(
+        _game(args.game),
+        _profile(ui),
+        display.detect(),
+        _locations(),
+        settings.load(paths.settings_file()).gamescope,
+    )
     print(f"Log: {log_path}")
+
+
+GAMESCOPE_TEXT = (
+    "Gamescope ist ein Zusatzprogramm, das Spiele skaliert. Es kann Bildfehler und Ruckeln "
+    "verursachen; aus ist meist besser.\n"
+    "Gamescope scales games. It can cause tearing and stutter; off is usually better."
+)
+
+
+def cmd_gamescope(args, ui) -> None:
+    current = settings.load(paths.settings_file())
+    chosen = ui.select(
+        GAMESCOPE_TEXT,
+        [
+            dialogs.Choice("off", "Aus / Off", current.gamescope is not True),
+            dialogs.Choice("on", "An / On", current.gamescope is True),
+        ],
+    )
+    if chosen is None:
+        raise Cancelled()
+    settings.save(paths.settings_file(), settings.Settings(gamescope=chosen == "on"))
+    ui.info(
+        "Gespeichert. Gilt ab dem nächsten Spielstart. / Saved. Applies from the next game start."
+    )
 
 
 def cmd_install(args, ui) -> None:
@@ -143,6 +179,7 @@ def _parser() -> argparse.ArgumentParser:
     run = commands.add_parser("run", help="configure and start a game")
     run.add_argument("game")
     commands.add_parser("manage", help="choose which games of the library are on this stick")
+    commands.add_parser("gamescope", help="turn gamescope on or off for all games")
     install = commands.add_parser("install", help="install a game package already on this stick")
     install.add_argument("game")
     install.add_argument("store_path")
@@ -155,6 +192,7 @@ COMMANDS = {
     "configure": cmd_configure,
     "run": cmd_run,
     "manage": cmd_manage,
+    "gamescope": cmd_gamescope,
     "install": cmd_install,
 }
 

@@ -57,6 +57,17 @@ class Desktop:
             return None
         return result.stdout.split()
 
+    def select(self, text: str, choices: list[Choice]) -> str | None:
+        """The key of the chosen entry, or None if the player cancelled. The entry that
+        is ticked is selected first."""
+        command = ["kdialog", "--title", TITLE, "--radiolist", text]
+        for choice in choices:
+            command += [choice.key, choice.label, "on" if choice.ticked else "off"]
+        result = subprocess.run(command, capture_output=True, text=True, check=False)
+        if result.returncode != 0:
+            return None
+        return result.stdout.strip()
+
     def error(self, message: str) -> None:
         # Also on stderr, which ends up in the session journal.
         print(message, file=sys.stderr)
