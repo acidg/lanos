@@ -3,7 +3,7 @@ configuration (kscreen-doctor), which knows the primary output under Wayland."""
 
 import json
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 # kscreen's Left, Right, Flipped90 and Flipped270: the output is turned by 90 degrees.
@@ -19,6 +19,9 @@ class Mode:
     width: int
     height: int
     refresh: int
+    # Name of the output, e.g. "eDP-1"; empty if unknown. Not part of the mode, so two
+    # displays with the same mode are equal.
+    output: str = field(default="", compare=False)
 
 
 def parse_kscreen(text: str) -> Mode:
@@ -35,7 +38,7 @@ def parse_kscreen(text: str) -> Mode:
             # Steam Deck's are turned to landscape, and games must fill the turned screen.
             if primary["rotation"] in SIDEWAYS_ROTATIONS:
                 width, height = height, width
-            return Mode(width, height, round(mode["refreshRate"]))
+            return Mode(width, height, round(mode["refreshRate"]), primary["name"])
     raise DisplayError(f"Display {primary['name']} has no current mode.")
 
 

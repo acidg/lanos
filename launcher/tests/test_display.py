@@ -33,6 +33,12 @@ def test_current_mode_of_primary_output_is_used():
     assert parse_kscreen(text) == Mode(2560, 1440, 144)
 
 
+def test_mode_names_its_output():
+    text = kscreen(output("DP-1", 1, "7", [("7", 2560, 1440, 143.86)]))
+
+    assert parse_kscreen(text).output == "DP-1"
+
+
 def test_output_of_a_real_laptop_is_parsed():
     text = (Path(__file__).parent / "kscreen-laptop.json").read_text()
 
