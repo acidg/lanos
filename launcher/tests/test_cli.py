@@ -18,6 +18,8 @@ class FakeDialogs:
 @pytest.fixture(autouse=True)
 def isolated(monkeypatch, tmp_path):
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    monkeypatch.setenv("LANBOX_DESKTOP", str(tmp_path / "Desktop"))
     monkeypatch.setenv("LANBOX_PACKAGES", str(tmp_path / "packages"))
     monkeypatch.setenv("LANBOX_LIBRARY_URL_FILE", str(tmp_path / "library-url"))
 

@@ -1,4 +1,5 @@
 import json
+import os
 
 import pytest
 from conftest import write_package
@@ -58,17 +59,40 @@ def test_running_game_is_not_uninstalled(packages, tmp_path):
     assert (packages / "cs16").is_symlink()
 
 
-def test_menu_has_one_entry_per_installed_game(packages, tmp_path):
+def test_menu_and_desktop_have_one_entry_per_installed_game(packages, tmp_path):
     applications = tmp_path / "applications"
-    applications.mkdir()
-    (applications / "lanbox-removed.desktop").write_text("old")
-    (applications / "other.desktop").write_text("keep")
+    desktop = tmp_path / "Desktop"
+    for directory in (applications, desktop):
+        directory.mkdir()
+        (directory / "lanbox-removed.desktop").write_text("old")
+        (directory / "other.desktop").write_text("keep")
+    (desktop / "lanbox-manage.desktop").write_text("manage")
     write_package(packages, id="cs16", name="Counter-Strike 1.6")
 
-    library.update_menu(packages, applications)
+    library.update_menu(packages, applications, desktop)
 
-    entries = sorted(path.name for path in applications.iterdir())
-    assert entries == ["lanbox-cs16.desktop", "other.desktop"]
-    entry = (applications / "lanbox-cs16.desktop").read_text()
-    assert "Name=Counter-Strike 1.6\n" in entry
-    assert "Exec=lanbox run cs16\n" in entry
+    assert sorted(path.name for path in applications.iterdir()) == [
+        "lanbox-cs16.desktop",
+        "other.desktop",
+    ]
+    assert sorted(path.name for path in desktop.iterdir()) == [
+        "lanbox-cs16.desktop",
+        "lanbox-manage.desktop",
+        "other.desktop",
+    ]
+    for directory in (applications, desktop):
+        entry = (directory / "lanbox-cs16.desktop").read_text()
+        assert "Name=Counter-Strike 1.6\n" in entry
+        assert "Exec=lanbox run cs16\n" in entry
+    assert os.access(desktop / "lanbox-cs16.desktop", os.X_OK)
+
+
+def test_entries_use_the_games_icon(packages, tmp_path):
+    write_package(packages, id="cs16", name="Counter-Strike 1.6", icon="/nix/store/x-cs16-icon.png")
+    write_package(packages, id="plain", name="Plain")
+
+    library.update_menu(packages, tmp_path / "applications", tmp_path / "Desktop")
+
+    cs16 = (tmp_path / "Desktop" / "lanbox-cs16.desktop").read_text()
+    assert "Icon=/nix/store/x-cs16-icon.png\n" in cs16
+    assert "Icon=applications-games\n" in (tmp_path / "applications" / "lanbox-plain.desktop").read_text()

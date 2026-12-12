@@ -15,6 +15,8 @@ from .manifest import MANIFEST_NAME, Game, load, load_installed
 INDEX_NAME = "games.json"
 INDEX_FORMAT = 1
 DESKTOP_PREFIX = "lanbox-"
+# The shortcut for Manage Games, which the system puts on the desktop.
+MANAGE_ENTRY = f"{DESKTOP_PREFIX}manage.desktop"
 
 
 class LibraryError(Exception):
@@ -119,18 +121,25 @@ def desktop_entry(game: Game) -> str:
         "[Desktop Entry]\n"
         "Type=Application\n"
         f"Name={game.name}\n"
-        "Icon=applications-games\n"
+        f"Icon={game.icon or 'applications-games'}\n"
         "Categories=Game;\n"
         f"Exec=lanbox run {game.id}\n"
     )
 
 
-def update_menu(packages: Path, applications: Path) -> None:
-    """One application menu entry per installed game, and none for removed ones."""
-    applications.mkdir(parents=True, exist_ok=True)
+def update_menu(packages: Path, applications: Path, desktop: Path) -> None:
+    """One application menu entry and one desktop shortcut per installed game, and none
+    for removed ones."""
     games = load_installed(packages)
-    for stale in applications.glob(f"{DESKTOP_PREFIX}*.desktop"):
-        if stale.stem.removeprefix(DESKTOP_PREFIX) not in games:
-            stale.unlink()
+    for directory in (applications, desktop):
+        directory.mkdir(parents=True, exist_ok=True)
+        for stale in directory.glob(f"{DESKTOP_PREFIX}*.desktop"):
+            if stale.name != MANAGE_ENTRY and stale.stem.removeprefix(DESKTOP_PREFIX) not in games:
+                stale.unlink()
     for game in games.values():
-        (applications / f"{DESKTOP_PREFIX}{game.id}.desktop").write_text(desktop_entry(game))
+        name = f"{DESKTOP_PREFIX}{game.id}.desktop"
+        (applications / name).write_text(desktop_entry(game))
+        shortcut = desktop / name
+        shortcut.write_text(desktop_entry(game))
+        # The desktop only starts shortcuts that are executable without asking first.
+        shortcut.chmod(0o755)

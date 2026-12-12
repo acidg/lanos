@@ -44,3 +44,7 @@ def log_dir() -> Path:
 
 def applications_dir() -> Path:
     return _xdg("XDG_DATA_HOME", ".local/share") / "applications"
+
+
+def desktop_dir() -> Path:
+    return Path(os.environ.get("LANBOX_DESKTOP") or Path.home() / "Desktop")
