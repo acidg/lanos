@@ -49,6 +49,8 @@ class Game:
     # Game files the stick gets a writable copy of, for games that write next to
     # themselves.
     install: Path | None
+    # Image for the menu entry and desktop shortcut, None for the generic game icon.
+    icon: Path | None = None
 
 
 def _parse(data: dict) -> Game:
@@ -76,6 +78,8 @@ def _parse(data: dict) -> Game:
         configs=configs,
         configure_hook=Path(data["configure"]) if data["configure"] else None,
         install=Path(data["install"]) if data["install"] else None,
+        # Packages built before the option have none.
+        icon=Path(data["icon"]) if data.get("icon") else None,
     )
 
 
