@@ -181,3 +181,25 @@ def test_no_fps_counter_by_default(packages, tmp_path, locations, player):
     game = make_game(packages, tmp_path, gamescope=True)
 
     assert "--mangoapp" not in launch.prepare(game, player, NATIVE, locations).command
+
+
+def test_setting_turns_gamescope_on_for_a_game_without_it(packages, tmp_path, locations, player):
+    game = make_game(packages, tmp_path, gamescope=False)
+
+    command = launch.prepare(game, player, NATIVE, locations, use_gamescope=True).command
+
+    assert command[0] == "gamescope"
+
+
+def test_setting_turns_gamescope_off_for_a_game_with_it(packages, tmp_path, locations, player):
+    game = make_game(packages, tmp_path, gamescope=True)
+
+    command = launch.prepare(game, player, NATIVE, locations, use_gamescope=False).command
+
+    assert command[0] != "gamescope"
+
+
+def test_game_decides_without_a_setting(packages, tmp_path, locations, player):
+    game = make_game(packages, tmp_path, gamescope=True)
+
+    assert launch.prepare(game, player, NATIVE, locations).command[0] == "gamescope"
