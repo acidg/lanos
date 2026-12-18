@@ -165,7 +165,7 @@ def cmd_manage(args, ui) -> None:
         print(f"Installing {available[game_id].name}...")
         library.install(paths.packages_dir(), paths.instances_dir(), game_id, available[game_id].path)
         library.update_menu(paths.packages_dir(), paths.applications_dir(), paths.desktop_dir())
-    ui.info(f"Fertig / Done\nFrei / Free: {_free_space()}")
+    print(f"Fertig / Done. Frei / Free: {_free_space()}")
 
 
 def _parser() -> argparse.ArgumentParser:
