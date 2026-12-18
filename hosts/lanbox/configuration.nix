@@ -29,6 +29,10 @@
   # fallback path EFI/BOOT/BOOTX64.EFI, which bootctl installs as well.
   boot.loader.efi.canTouchEfiVariables = false;
   boot.initrd.systemd.enable = true;
+  # The JMicron JMS567 USB-SATA bridge (152d:0562) hangs under UAS: reads stall for
+  # ~50 s until the kernel resets the device, and the whole desktop freezes with it.
+  # Plain usb-storage is a little slower but stable.
+  boot.kernelParams = [ "usb-storage.quirks=152d:0562:u" ];
 
   security.rtkit.enable = true;
   services.pipewire = {
