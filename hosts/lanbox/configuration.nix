@@ -11,6 +11,7 @@
     ../../modules/firstboot.nix
     ../../modules/games.nix
     ../../modules/ssh.nix
+    ../../modules/tuxedo.nix
   ];
 
   nixpkgs.hostPlatform = "x86_64-linux";
