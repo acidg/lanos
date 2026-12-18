@@ -34,6 +34,14 @@
   # Plain usb-storage is a little slower but stable.
   boot.kernelParams = [ "usb-storage.quirks=152d:0562:u" ];
 
+  # Wine 11 syncs threads through /dev/ntsync. Without it every wait goes through
+  # wineserver, which leaves games stalled and the GPU idle. The kernel creates the
+  # device root-only, so open it to the player.
+  boot.kernelModules = [ "ntsync" ];
+  services.udev.extraRules = ''
+    KERNEL=="ntsync", MODE="0666"
+  '';
+
   security.rtkit.enable = true;
   services.pipewire = {
     enable = true;
