@@ -38,6 +38,13 @@
     pulse.enable = true;
   };
 
+  # Bluetooth mice and controllers. Plasma's pairing UI (BlueDevil) comes with this.
+  # Powered on at boot, since a player without a working mouse cannot switch it on.
+  hardware.bluetooth = {
+    enable = true;
+    powerOnBoot = true;
+  };
+
   nix.settings.experimental-features = [
     "nix-command"
     "flakes"
