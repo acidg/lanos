@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from . import dialogs, display, launch, library, manage, paths, profile, settings
-from .configure import ConfigureError
+from .configure import ConfigureError, StartCancelled
 from .display import DisplayError
 from .manifest import Game, ManifestError, load_installed
 from .profile import Profile
@@ -80,24 +80,32 @@ def cmd_name(args, ui) -> None:
 
 
 def cmd_configure(args, ui) -> None:
+    game = _game(args.game)
     prepared = launch.prepare(
-        _game(args.game),
+        game,
         _profile(ui),
         display.detect(),
         _locations(),
         settings.load(paths.settings_file()).gamescope,
+        launch.entry(game, args.entry),
     )
     print(shlex.join(prepared.command))
 
 
 def cmd_run(args, ui) -> None:
-    log_path = launch.run(
-        _game(args.game),
-        _profile(ui),
-        display.detect(),
-        _locations(),
-        settings.load(paths.settings_file()).gamescope,
-    )
+    game = _game(args.game)
+    started_from = launch.entry(game, args.entry)
+    try:
+        log_path = launch.run(
+            game,
+            _profile(ui),
+            display.detect(),
+            _locations(),
+            settings.load(paths.settings_file()).gamescope,
+            started_from,
+        )
+    except StartCancelled:
+        raise Cancelled() from None
     print(f"Log: {log_path}")
 
 
@@ -176,8 +184,10 @@ def _parser() -> argparse.ArgumentParser:
     name.add_argument("name", nargs="?")
     configure = commands.add_parser("configure", help="render a game's configs, print its command")
     configure.add_argument("game")
+    configure.add_argument("--entry", help="as when started from this further menu entry")
     run = commands.add_parser("run", help="configure and start a game")
     run.add_argument("game")
+    run.add_argument("--entry", help="start it as this further menu entry of the game does")
     commands.add_parser("manage", help="choose which games of the library are on this stick")
     commands.add_parser("gamescope", help="turn gamescope on or off for all games")
     install = commands.add_parser("install", help="install a game package already on this stick")

@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import instance
-from .manifest import MANIFEST_NAME, Game, load, load_installed
+from .manifest import MANIFEST_NAME, Entry, Game, load, load_installed
 
 INDEX_NAME = "games.json"
 INDEX_FORMAT = 1
@@ -116,30 +116,47 @@ def collect_garbage() -> None:
         raise LibraryError("Cannot free the space of removed games, see the output of nix above.")
 
 
-def desktop_entry(game: Game) -> str:
+def desktop_entry(game: Game, entry: Entry | None = None) -> str:
+    """The menu entry of the game, or of one of its further entries."""
+    if entry is None:
+        name, icon, command = game.name, game.icon, f"lanbox run {game.id}"
+    else:
+        name = entry.name
+        icon = entry.icon or game.icon
+        command = f"lanbox run {game.id} --entry {entry.id}"
     return (
         "[Desktop Entry]\n"
         "Type=Application\n"
-        f"Name={game.name}\n"
-        f"Icon={game.icon or 'applications-games'}\n"
+        f"Name={name}\n"
+        f"Icon={icon or 'applications-games'}\n"
         "Categories=Game;\n"
-        f"Exec=lanbox run {game.id}\n"
+        f"Exec={command}\n"
     )
 
 
+def desktop_files(game: Game) -> dict[str, str]:
+    """The desktop files of a game by file name: its own entry and one per further entry.
+    Game ids have no dots, so a further entry's file cannot clash with another game's."""
+    files = {f"{DESKTOP_PREFIX}{game.id}.desktop": desktop_entry(game)}
+    for entry in game.entries.values():
+        files[f"{DESKTOP_PREFIX}{game.id}.{entry.id}.desktop"] = desktop_entry(game, entry)
+    return files
+
+
 def update_menu(packages: Path, applications: Path, desktop: Path) -> None:
-    """One application menu entry and one desktop shortcut per installed game, and none
-    for removed ones."""
-    games = load_installed(packages)
+    """Application menu entries and desktop shortcuts for the installed games, one per
+    game and per further entry of a game, and none for removed ones."""
+    files: dict[str, str] = {}
+    for game in load_installed(packages).values():
+        files.update(desktop_files(game))
     for directory in (applications, desktop):
         directory.mkdir(parents=True, exist_ok=True)
         for stale in directory.glob(f"{DESKTOP_PREFIX}*.desktop"):
-            if stale.name != MANAGE_ENTRY and stale.stem.removeprefix(DESKTOP_PREFIX) not in games:
+            if stale.name != MANAGE_ENTRY and stale.name not in files:
                 stale.unlink()
-    for game in games.values():
-        name = f"{DESKTOP_PREFIX}{game.id}.desktop"
-        (applications / name).write_text(desktop_entry(game))
+    for name, text in files.items():
+        (applications / name).write_text(text)
         shortcut = desktop / name
-        shortcut.write_text(desktop_entry(game))
+        shortcut.write_text(text)
         # The desktop only starts shortcuts that are executable without asking first.
         shortcut.chmod(0o755)

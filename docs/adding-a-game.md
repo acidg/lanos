@@ -212,6 +212,29 @@ which takes a few seconds longer.
 | `resolution` | `"native"` | Resolution the game renders at, e.g. `"1024x768"` for old games; gamescope scales it to the display. |
 | `configs` | `[ ]` | Templates rendered before every start, see below. |
 | `configure` | `null` | Script run before every start, for settings a template cannot express. Gets the variables as `LANBOX_PLAYER_NAME`, `LANBOX_INSTANCE` and so on. |
+| `entries` | `[ ]` | Further menu entries that start the same game another way, see below. |
+
+### Further menu entries
+
+A game is installed as one, but it can have more than one entry in the menu and on the
+desktop, e.g. one that hosts a network game:
+
+```nix
+entries = [
+  {
+    id = "host";
+    name = "Some Game – Host";
+    icon = "network-server";   # an image, or an icon of the desktop's theme
+    env = { SOMEGAME_HOST = "1"; };
+    prepare = ./ask-host-settings.sh;
+  }
+];
+```
+
+The entry starts `lanbox run somegame --entry host`: the same game, in the same instance,
+with `env` added to the game's environment. `prepare` runs before every start from the
+entry, after `configure` and outside gamescope, with the same `LANBOX_*` variables, so it
+can show dialogs (`kdialog`). If it exits with an error, the game is not started.
 
 ### Template variables
 

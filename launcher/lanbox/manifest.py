@@ -2,7 +2,7 @@
 type-checked by lanos.lib.mkGame when the package is built."""
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 MANIFEST_NAME = "game.json"
@@ -31,6 +31,23 @@ class ConfigFile:
 
 
 @dataclass(frozen=True)
+class Entry:
+    """A further menu entry of a game: the same game, started another way, e.g. hosting
+    a network game."""
+
+    id: str
+    name: str
+    # Path of an image or the name of an icon of the desktop's theme; None for the
+    # game's own icon.
+    icon: str | None
+    # Added to the game's environment, with the same template variables.
+    env: dict[str, str]
+    # Run before each start from this entry, after the game's configure hook and outside
+    # gamescope, e.g. to ask how to start; a nonzero exit cancels the start.
+    prepare: Path | None
+
+
+@dataclass(frozen=True)
 class Game:
     id: str
     name: str
@@ -51,6 +68,18 @@ class Game:
     install: Path | None
     # Image for the menu entry and desktop shortcut, None for the generic game icon.
     icon: Path | None = None
+    # Further menu entries, by id.
+    entries: dict[str, Entry] = field(default_factory=dict)
+
+
+def _entry(data: dict) -> Entry:
+    return Entry(
+        id=data["id"],
+        name=data["name"],
+        icon=data["icon"],
+        env=dict(data["env"]),
+        prepare=Path(data["prepare"]) if data["prepare"] else None,
+    )
 
 
 def _parse(data: dict) -> Game:
@@ -80,6 +109,8 @@ def _parse(data: dict) -> Game:
         install=Path(data["install"]) if data["install"] else None,
         # Packages built before the option have none.
         icon=Path(data["icon"]) if data.get("icon") else None,
+        # Packages built before the option have none.
+        entries={entry["id"]: _entry(entry) for entry in data.get("entries", [])},
     )
 
 

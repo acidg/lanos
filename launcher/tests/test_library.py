@@ -96,3 +96,33 @@ def test_entries_use_the_games_icon(packages, tmp_path):
     cs16 = (tmp_path / "applications" / "lanbox-cs16.desktop").read_text()
     assert "Icon=/nix/store/x-cs16-icon.png\n" in cs16
     assert "Icon=applications-games\n" in (tmp_path / "applications" / "lanbox-plain.desktop").read_text()
+
+
+def test_further_entries_get_their_own_menu_entry(packages, tmp_path):
+    applications = tmp_path / "applications"
+    desktop = tmp_path / "Desktop"
+    for directory in (applications, desktop):
+        directory.mkdir()
+        # The entry of a game that no longer has it.
+        (directory / "lanbox-mordhau.old.desktop").write_text("old")
+    entries = [
+        {"id": "host", "name": "Mordhau Host", "icon": "network-server", "env": {}, "prepare": None},
+        {"id": "plain", "name": "Mordhau Plain", "icon": None, "env": {}, "prepare": None},
+    ]
+    write_package(packages, id="mordhau", name="Mordhau", icon="/nix/store/x-icon.png", entries=entries)
+
+    library.update_menu(packages, applications, desktop)
+
+    for directory in (applications, desktop):
+        assert sorted(path.name for path in directory.iterdir()) == [
+            "lanbox-mordhau.desktop",
+            "lanbox-mordhau.host.desktop",
+            "lanbox-mordhau.plain.desktop",
+        ]
+    host = (desktop / "lanbox-mordhau.host.desktop").read_text()
+    assert "Name=Mordhau Host\n" in host
+    assert "Icon=network-server\n" in host
+    assert "Exec=lanbox run mordhau --entry host\n" in host
+    assert os.access(desktop / "lanbox-mordhau.host.desktop", os.X_OK)
+    plain = (applications / "lanbox-mordhau.plain.desktop").read_text()
+    assert "Icon=/nix/store/x-icon.png\n" in plain

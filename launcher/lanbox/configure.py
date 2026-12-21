@@ -7,7 +7,7 @@ from pathlib import Path
 from string import Template
 
 from .display import Mode
-from .manifest import Game
+from .manifest import Entry, Game
 from .profile import Profile
 
 HOOK_ENV_PREFIX = "LANBOX_"
@@ -15,6 +15,10 @@ HOOK_ENV_PREFIX = "LANBOX_"
 
 class ConfigureError(Exception):
     pass
+
+
+class StartCancelled(Exception):
+    """An entry's prepare script cancelled the start, e.g. its dialog was closed."""
 
 
 def variables(game: Game, profile: Profile, native: Mode, roots: dict[str, Path]) -> dict[str, str]:
@@ -44,8 +48,13 @@ def render_command(game: Game, values: dict[str, str]) -> list[str]:
     return [render(arg, values, f"{game.id} command") for arg in game.command]
 
 
-def render_env(game: Game, values: dict[str, str]) -> dict[str, str]:
-    return {key: render(value, values, f"{game.id} env {key}") for key, value in game.env.items()}
+def render_env(game: Game, values: dict[str, str], entry: Entry | None = None) -> dict[str, str]:
+    """The game's environment, and that of the entry it is started from."""
+    env = {key: render(value, values, f"{game.id} env {key}") for key, value in game.env.items()}
+    if entry is not None:
+        where = f"{game.id} entry {entry.id} env"
+        env.update({key: render(value, values, f"{where} {key}") for key, value in entry.env.items()})
+    return env
 
 
 def write_configs(game: Game, values: dict[str, str], roots: dict[str, Path]) -> list[Path]:
@@ -60,14 +69,29 @@ def write_configs(game: Game, values: dict[str, str], roots: dict[str, Path]) ->
     return written
 
 
+def _hook_env(values: dict[str, str]) -> dict[str, str]:
+    env = dict(os.environ)
+    for key, value in values.items():
+        env[HOOK_ENV_PREFIX + key.upper()] = value
+    return env
+
+
 def run_hook(game: Game, values: dict[str, str], cwd: Path) -> None:
     """Run the game's configure hook with the template variables as LANBOX_* environment
     variables, e.g. LANBOX_PLAYER_NAME, LANBOX_INSTANCE."""
     if game.configure_hook is None:
         return
-    env = dict(os.environ)
-    for key, value in values.items():
-        env[HOOK_ENV_PREFIX + key.upper()] = value
-    result = subprocess.run([game.configure_hook], cwd=cwd, env=env, check=False)
+    result = subprocess.run([game.configure_hook], cwd=cwd, env=_hook_env(values), check=False)
     if result.returncode != 0:
         raise ConfigureError(f"{game.configure_hook} failed with exit code {result.returncode}")
+
+
+def run_prepare(entry: Entry, values: dict[str, str], cwd: Path) -> None:
+    """Run the prepare script of the entry the game is started from, with the same
+    environment as the configure hook. It may show dialogs; a nonzero exit cancels the
+    start without an error, as the script tells the player itself what went wrong."""
+    if entry.prepare is None:
+        return
+    result = subprocess.run([entry.prepare], cwd=cwd, env=_hook_env(values), check=False)
+    if result.returncode != 0:
+        raise StartCancelled()

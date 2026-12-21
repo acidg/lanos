@@ -4,7 +4,7 @@ import pytest
 from conftest import NATIVE, write_package
 
 from lanbox import instance, launch
-from lanbox.configure import ConfigureError
+from lanbox.configure import ConfigureError, StartCancelled
 from lanbox.manifest import load
 
 
@@ -220,3 +220,39 @@ def test_game_decides_without_a_setting(packages, tmp_path, locations, player):
     game = make_game(packages, tmp_path, gamescope=True)
 
     assert launch.prepare(game, player, NATIVE, locations).command[0] == "gamescope"
+
+
+def make_entry(tmp_path, prepare_script=None, **overrides):
+    prepare = None
+    if prepare_script is not None:
+        prepare = tmp_path / "prepare"
+        prepare.write_text(prepare_script)
+        prepare.chmod(0o755)
+    entry = {"id": "host", "name": "Host", "icon": None, "env": {}, "prepare": str(prepare) if prepare else None}
+    return {**entry, **overrides}
+
+
+def test_entry_adds_its_env_and_runs_its_prepare_script(packages, tmp_path, locations, player):
+    script = '#!/bin/sh\necho "$LANBOX_PLAYER_NAME" > prepared.out\n'
+    entry = make_entry(tmp_path, script, env={"HOST": "$instance/host", "WINEPREFIX": "other"})
+    game = make_game(packages, tmp_path, env={"WINEPREFIX": "$instance/prefix"}, entries=[entry])
+
+    prepared = launch.prepare(game, player, NATIVE, locations, started_from=launch.entry(game, "host"))
+
+    instance = locations.instances / "test"
+    assert prepared.env == {"WINEPREFIX": "other", "HOST": f"{instance}/host"}
+    assert (instance / "prepared.out").read_text() == "Bene\n"
+
+
+def test_failing_prepare_script_cancels_the_start(packages, tmp_path, locations, player):
+    game = make_game(packages, tmp_path, entries=[make_entry(tmp_path, "#!/bin/sh\nexit 1\n")])
+
+    with pytest.raises(StartCancelled):
+        launch.prepare(game, player, NATIVE, locations, started_from=launch.entry(game, "host"))
+
+
+def test_game_without_the_entry_cannot_start_from_it(packages, tmp_path):
+    game = make_game(packages, tmp_path)
+
+    with pytest.raises(launch.LaunchError, match="no entry 'host'"):
+        launch.entry(game, "host")

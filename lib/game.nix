@@ -30,6 +30,41 @@ let
     };
   };
 
+  entryType = types.submodule {
+    options = {
+      id = mkOption {
+        type = types.strMatching "[a-z0-9][a-z0-9-]*";
+        description = "Short name of the entry, for `lanbox run <game> --entry <id>`.";
+      };
+      name = mkOption {
+        type = types.str;
+        description = "Name of the entry in the application menu.";
+      };
+      icon = mkOption {
+        type = types.nullOr (types.either types.path types.str);
+        default = null;
+        description = ''
+          Image for the entry, or the name of an icon of the desktop's theme such as
+          "network-server". Without one, the game's icon is used.
+        '';
+      };
+      env = mkOption {
+        type = types.attrsOf types.str;
+        default = { };
+        description = "Environment variables added to the game's, with the same template variables.";
+      };
+      prepare = mkOption {
+        type = types.nullOr types.path;
+        default = null;
+        description = ''
+          Script run before each start from this entry, after the game's configure
+          script and outside gamescope, with the same LANBOX_* variables; it may show
+          dialogs. A nonzero exit cancels the start.
+        '';
+      };
+    };
+  };
+
   options = {
     id = mkOption {
       type = types.strMatching "[a-z0-9][a-z0-9-]*";
@@ -102,6 +137,14 @@ let
       default = null;
       description = "Script run before each launch, with the template variables as LANBOX_*.";
     };
+    entries = mkOption {
+      type = types.listOf entryType;
+      default = [ ];
+      description = ''
+        Further menu entries that start the same game another way, e.g. hosting a
+        network game; the game is still installed and listed as one.
+      '';
+    };
   };
 
   parseResolution =
@@ -134,6 +177,9 @@ let
       usesInstall -> game.install != null
     ) "${game.id}: configs with root \"install\" need the install option";
     assert lib.assertMsg (game.fpsCounter -> game.gamescope) "${game.id}: fpsCounter needs gamescope";
+    assert lib.assertMsg (
+      lib.allUnique (map (entry: entry.id) game.entries)
+    ) "${game.id}: two entries have the same id";
     {
       # The game.json layout the launcher understands.
       format = 1;
@@ -155,6 +201,11 @@ let
         inherit (config) target root;
       }) game.configs;
       configure = if game.configure == null then null else "${game.configure}";
+      entries = map (entry: {
+        inherit (entry) id name env;
+        icon = if entry.icon == null then null else "${entry.icon}";
+        prepare = if entry.prepare == null then null else "${entry.prepare}";
+      }) game.entries;
     };
 in
 pkgs.writeTextFile {

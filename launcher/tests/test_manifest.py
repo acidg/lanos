@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import pytest
 from conftest import write_package
@@ -62,3 +63,15 @@ def test_installed_games_are_sorted_by_id(packages):
 
 def test_no_packages_means_no_games(packages):
     assert load_installed(packages) == {}
+
+
+def test_entries_are_parsed(packages):
+    entries = [{"id": "host", "name": "Host", "icon": None, "env": {"A": "1"}, "prepare": "/bin/ask"}]
+    game = load(write_package(packages, entries=entries) / "game.json")
+
+    host = game.entries["host"]
+    assert (host.name, host.icon, host.env, host.prepare) == ("Host", None, {"A": "1"}, Path("/bin/ask"))
+
+
+def test_game_json_without_entries_has_none(packages):
+    assert load(write_package(packages) / "game.json").entries == {}
