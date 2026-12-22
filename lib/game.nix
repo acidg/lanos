@@ -130,13 +130,12 @@ let
         to the display.
       '';
     };
+    # Required, so every game in the menu and on the desktop can be told apart.
     icon = mkOption {
-      type = types.nullOr types.path;
-      default = null;
+      type = types.path;
       description = ''
         Image (PNG or SVG) for the game's menu entry and desktop shortcut, e.g. the
-        game's own icon from lanos.iconFromExe or lanos.iconFromIco. Without one, a
-        generic game icon is used.
+        game's own icon from lanos.iconFromExe or lanos.iconFromIco.
       '';
     };
     configs = mkOption {
@@ -173,17 +172,19 @@ let
 in
 definition:
 let
-  game =
-    (lib.evalModules {
-      modules = [
-        { inherit options; }
-        definition
-      ];
-    }).config;
+  evaluated = lib.evalModules {
+    modules = [
+      { inherit options; }
+      definition
+    ];
+  };
+  game = evaluated.config;
 
   usesInstall = builtins.any (config: config.root == "install") game.configs;
 
   manifest =
+    assert lib.assertMsg evaluated.options.icon.isDefined
+      "${game.id}: needs an icon, e.g. lanos.iconFromExe or lanos.iconFromIco";
     assert lib.assertMsg (
       usesInstall -> game.install != null
     ) "${game.id}: configs with root \"install\" need the install option";
@@ -208,7 +209,7 @@ let
       grab_cursor = game.grabCursor;
       resolution = parseResolution game.resolution;
       install = if game.install == null then null else "${game.install}";
-      icon = if game.icon == null then null else "${game.icon}";
+      icon = "${game.icon}";
       configs = map (config: {
         template = "${config.template}";
         inherit (config) target root;

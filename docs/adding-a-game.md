@@ -178,6 +178,7 @@ lanos.mkGame {
   id = "somegame";
   name = "Some Game";
   version = "1";
+  icon = lanos.iconFromExe { name = "somegame"; exe = "${files}/game.exe"; };
   inherit files install;
   directory = "$install";
   command = [ "${run}" "game.exe" "-width" "$width" "-height" "$height" "-fullscreen" ];
@@ -202,6 +203,7 @@ which takes a few seconds longer.
 | `id` | | Short name: lowercase letters, digits and `-`. Used for directories and `lanbox run <id>`. |
 | `name` | | Name in the application menu. |
 | `version` | | Change it with every change to the recipe, so you can tell which version a stick runs. |
+| `icon` | | The game's own icon for its menu entry and desktop shortcut, a PNG or SVG. `lanos.iconFromExe { name; exe; }` takes it from a Windows program, `lanos.iconFromIco { name; ico; }` from an `.ico` file, e.g. in the game's folder or an engine port's source. Check that it is the game's own and not that of its engine or launcher. |
 | `files` | `null` | The game files from `lanos.gameFiles`, so `lanos-import` knows them. |
 | `install` | `null` | A package the stick gets a writable copy of, as `$install`, for games that write into their own directory. |
 | `command` | | Command line as a list, one argument per element. |
