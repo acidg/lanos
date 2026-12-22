@@ -43,9 +43,13 @@
     "flakes"
   ];
 
+  # For looking things up on the web, and Kate (which includes KWrite) for editing files.
+  programs.firefox.enable = true;
+
   environment.systemPackages = with pkgs; [
     git
     htop
+    kdePackages.kate
     pciutils
     usbutils
   ];
