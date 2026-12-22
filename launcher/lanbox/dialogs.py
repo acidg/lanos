@@ -47,9 +47,13 @@ class Desktop:
             return None
         return result.stdout.strip()
 
-    def choose(self, text: str, choices: list[Choice]) -> list[str] | None:
-        """The keys of the ticked choices, or None if the player cancelled."""
-        command = ["kdialog", "--title", TITLE, "--separate-output", "--checklist", text]
+    def choose(self, text: str, choices: list[Choice], size: str | None = None) -> list[str] | None:
+        """The keys of the ticked choices, or None if the player cancelled. size, as
+        WIDTHxHEIGHT, opens the dialog that large instead of fitted to its entries."""
+        command = ["kdialog", "--title", TITLE]
+        if size:
+            command += ["--geometry", size]
+        command += ["--separate-output", "--checklist", text]
         for choice in choices:
             command += [choice.key, choice.label, "on" if choice.ticked else "off"]
         result = subprocess.run(command, capture_output=True, text=True, check=False)

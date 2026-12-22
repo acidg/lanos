@@ -155,7 +155,9 @@ def cmd_manage(args, ui) -> None:
         if game_id not in installed or installed[game_id].path != offered.path
     }
     text = f"Spiele auf diesem Stick / Games on this stick\nFrei / Free: {_free_space()}"
-    chosen = ui.choose(text, manage.choices(available, installed, needed))
+    # As large as still fits a 1366x768 laptop screen with its panel, so a whole
+    # library's games show without scrolling.
+    chosen = ui.choose(text, manage.choices(available, installed, needed), size="1200x700")
     if chosen is None:
         raise Cancelled()
     changes = manage.changes(available, installed, set(chosen))
