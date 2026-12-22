@@ -56,10 +56,9 @@ class Game:
     env: dict[str, str]
     # Working directory, a template like the command.
     directory: str
-    gamescope: bool
-    # gamescope draws MangoHud's frame rate over the game.
+    # gamescope draws MangoHud's frame rate over the game, if the player turned it on.
     fps_counter: bool
-    # gamescope keeps the mouse inside the game.
+    # gamescope keeps the mouse inside the game, if the player turned it on.
     grab_cursor: bool
     # None means the display's native resolution.
     resolution: Resolution | None
@@ -102,7 +101,6 @@ def _parse(data: dict) -> Game:
         command=tuple(data["command"]),
         env=dict(data["env"]),
         directory=data["directory"],
-        gamescope=data["gamescope"],
         # Packages built before these options have neither.
         fps_counter=data.get("fps_counter", False),
         grab_cursor=data.get("grab_cursor", False),

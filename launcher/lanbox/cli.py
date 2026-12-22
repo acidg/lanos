@@ -121,8 +121,8 @@ def cmd_gamescope(args, ui) -> None:
     chosen = ui.select(
         GAMESCOPE_TEXT,
         [
-            dialogs.Choice("off", "Aus / Off", current.gamescope is not True),
-            dialogs.Choice("on", "An / On", current.gamescope is True),
+            dialogs.Choice("off", "Aus / Off", not current.gamescope),
+            dialogs.Choice("on", "An / On", current.gamescope),
         ],
     )
     if chosen is None:

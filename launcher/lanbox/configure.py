@@ -23,7 +23,7 @@ class StartCancelled(Exception):
 
 def variables(game: Game, profile: Profile, native: Mode, roots: dict[str, Path]) -> dict[str, str]:
     """What templates may use, e.g. $player_name or $instance. width and height are the
-    resolution the game renders at; gamescope scales it to the native one."""
+    resolution the game renders at; gamescope, if on, scales it to the native one."""
     resolution = game.resolution or native
     values = {
         "player_name": profile.player_name,

@@ -1,4 +1,5 @@
-"""Configures and starts a game, wrapped in gamescope, and logs the run."""
+"""Configures and starts a game, wrapped in gamescope if the player turned it on, and
+logs the run."""
 
 import os
 import shlex
@@ -86,12 +87,12 @@ def prepare(
     profile: Profile,
     native: Mode,
     where: Locations,
-    use_gamescope: bool | None = None,
+    use_gamescope: bool = False,
     started_from: Entry | None = None,
 ) -> Prepared:
-    """Render the game's configs and return how to start it. use_gamescope, if set,
-    replaces the game's own choice. started_from is the further menu entry the game is
-    started from, None for its own."""
+    """Render the game's configs and return how to start it. use_gamescope is the
+    player's setting, which applies to every game. started_from is the further menu
+    entry the game is started from, None for its own."""
     roots = where.roots(game)
     instance.prepare(game, roots["instance"])
     values = configure.variables(game, profile, native, roots)
@@ -101,7 +102,7 @@ def prepare(
         configure.run_prepare(started_from, values, roots["instance"])
 
     command = configure.render_command(game, values)
-    if game.gamescope if use_gamescope is None else use_gamescope:
+    if use_gamescope:
         command = (
             gamescope_command(
                 native, values, game.fps_counter, game.grab_cursor, gpu.display_gpu(native.output)
@@ -117,7 +118,7 @@ def run(
     profile: Profile,
     native: Mode,
     where: Locations,
-    use_gamescope: bool | None = None,
+    use_gamescope: bool = False,
     started_from: Entry | None = None,
 ) -> Path:
     """Start the game and wait until it exits. Its output goes to a log file, which is
@@ -134,7 +135,7 @@ def _run(
     profile: Profile,
     native: Mode,
     where: Locations,
-    use_gamescope: bool | None,
+    use_gamescope: bool,
     started_from: Entry | None,
 ) -> Path:
     prepared = prepare(game, profile, native, where, use_gamescope, started_from)

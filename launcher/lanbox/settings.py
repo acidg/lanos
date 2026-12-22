@@ -9,8 +9,8 @@ import tomli_w
 
 @dataclass(frozen=True)
 class Settings:
-    # Whether games run inside gamescope; None leaves it to each game.
-    gamescope: bool | None = None
+    # Whether every game runs inside gamescope.
+    gamescope: bool = False
 
 
 def load(path: Path) -> Settings:
@@ -18,10 +18,9 @@ def load(path: Path) -> Settings:
     if not path.is_file():
         return Settings()
     gamescope = tomllib.loads(path.read_text()).get("gamescope")
-    return Settings(gamescope=gamescope if isinstance(gamescope, bool) else None)
+    return Settings(gamescope=gamescope if isinstance(gamescope, bool) else False)
 
 
 def save(path: Path, settings: Settings) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    data = {} if settings.gamescope is None else {"gamescope": settings.gamescope}
-    path.write_text(tomli_w.dumps(data))
+    path.write_text(tomli_w.dumps({"gamescope": settings.gamescope}))

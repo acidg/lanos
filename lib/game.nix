@@ -105,27 +105,30 @@ let
         from there. Defaults to the game's writable directory on the stick.
       '';
     };
-    gamescope = mkOption {
-      type = types.bool;
-      default = true;
-    };
     fpsCounter = mkOption {
       type = types.bool;
       default = false;
-      description = "Show the frame rate over the game, drawn by gamescope with MangoHud.";
+      description = ''
+        Show the frame rate over the game, drawn by gamescope with MangoHud, while the
+        player has gamescope turned on.
+      '';
     };
     grabCursor = mkOption {
       type = types.bool;
       default = false;
       description = ''
-        Keep the mouse inside the game, for games that scroll at the screen edges.
-        gamescope then always passes on relative mouse movement.
+        Keep the mouse inside the game, for games that scroll at the screen edges, while
+        the player has gamescope turned on. gamescope then always passes on relative
+        mouse movement.
       '';
     };
     resolution = mkOption {
       type = types.strMatching "native|[0-9]+x[0-9]+";
       default = "native";
-      description = "Resolution the game renders at; gamescope scales it to the display.";
+      description = ''
+        Resolution the game renders at; gamescope, if the player turned it on, scales it
+        to the display.
+      '';
     };
     icon = mkOption {
       type = types.nullOr types.path;
@@ -184,8 +187,6 @@ let
     assert lib.assertMsg (
       usesInstall -> game.install != null
     ) "${game.id}: configs with root \"install\" need the install option";
-    assert lib.assertMsg (game.fpsCounter -> game.gamescope) "${game.id}: fpsCounter needs gamescope";
-    assert lib.assertMsg (game.grabCursor -> game.gamescope) "${game.id}: grabCursor needs gamescope";
     assert lib.assertMsg (
       lib.allUnique (map (entry: entry.id) game.entries)
     ) "${game.id}: two entries have the same id";
@@ -199,8 +200,10 @@ let
         command
         env
         directory
-        gamescope
         ;
+      # Launchers from before the player's setting decided alone fall back on this until
+      # the player chooses; off, like the setting.
+      gamescope = false;
       fps_counter = game.fpsCounter;
       grab_cursor = game.grabCursor;
       resolution = parseResolution game.resolution;

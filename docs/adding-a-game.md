@@ -207,13 +207,16 @@ which takes a few seconds longer.
 | `command` | | Command line as a list, one argument per element. |
 | `env` | `{ }` | Environment variables. |
 | `directory` | `"$instance"` | Working directory. Many games load their DLLs or data from there; set it to the game's directory (`$install`, or a path in `files`). |
-| `gamescope` | `true` | Run the game in gamescope, which shows it fullscreen at the display's resolution. |
-| `fpsCounter` | `false` | Show the frame rate in a corner of the screen, drawn by gamescope with MangoHud. Needs `gamescope`. |
-| `grabCursor` | `false` | Keep the mouse inside the game, for games that scroll at the screen edges. Needs `gamescope`. |
-| `resolution` | `"native"` | Resolution the game renders at, e.g. `"1024x768"` for old games; gamescope scales it to the display. |
+| `fpsCounter` | `false` | Show the frame rate in a corner of the screen, drawn by gamescope with MangoHud. Only while gamescope is on. |
+| `grabCursor` | `false` | Keep the mouse inside the game, for games that scroll at the screen edges. Only while gamescope is on. |
+| `resolution` | `"native"` | Resolution the game renders at, e.g. `"1024x768"` for old games; gamescope, if on, scales it to the display. |
 | `configs` | `[ ]` | Templates rendered before every start, see below. |
 | `configure` | `null` | Script run before every start, for settings a template cannot express. Gets the variables as `LANBOX_PLAYER_NAME`, `LANBOX_INSTANCE` and so on. |
 | `entries` | `[ ]` | Further menu entries that start the same game another way, see below. |
+
+Whether games run in gamescope is not up to the recipe: the player turns it on or off for
+every game with the "Gamescope on or off" shortcut on the desktop. It is off until they
+turn it on.
 
 ### Further menu entries
 
@@ -324,9 +327,9 @@ lanbox configure somegame     # render the configs, print the command, start not
 ### Starting by hand
 
 To change Wine's debug output or try other arguments without publishing, start the
-game in a terminal (Konsole) on the stick with the values from the log. The log's
-command starts with gamescope and its arguments up to `--`; leave them out to run the
-game in a normal window. Next comes the recipe's `run` wrapper, a script in the store;
+game in a terminal (Konsole) on the stick with the values from the log. If gamescope
+is on, the log's command starts with it and its arguments up to `--`; leave them out to
+run the game in a normal window. Next comes the recipe's `run` wrapper, a script in the store;
 `cat` it to see which Wine it calls, and put that Wine on the `PATH`, since the stick
 has none of its own:
 
@@ -348,7 +351,7 @@ In that shell, `wine winecfg` shows the prefix's DLL overrides and Windows versi
 | Nothing happens, the log ends right away | The exit code and the last `err:` lines. Often a missing DLL or a wrong `directory`. |
 | "already running" | A previous start is still running: `pgrep -a wine`, then `wineserver -k` as in [Starting by hand](#starting-by-hand). |
 | The window does not close after quitting | The `run` wrapper is missing, or a Wine process hangs: `wineserver -k`. |
-| Black screen, wrong size or flicker | Try `gamescope = false` to rule out gamescope, or a fixed `resolution`. For Direct3D games try with and without DXVK. |
+| Black screen, wrong size or flicker | Turn gamescope on or off with the desktop shortcut to rule it out, or try a fixed `resolution`. For Direct3D games try with and without DXVK. |
 | Works on one GPU, not on another | Compare `glxinfo -B` and `vulkaninfo --summary` on both sticks, and the boot menu entry used. |
 | The game finds no LAN games | Both sticks on the same network (`ip addr`), the game's own LAN setting, and its ports. |
 | A broken prefix or copy after experiments | Remove `/games/instances/<id>/prefix` or `.../install`; the next start creates them again. Removing the whole `/games/instances/<id>` also drops the player's settings. |

@@ -61,9 +61,9 @@ def test_game_can_start_in_another_directory(packages, tmp_path, locations, play
 
 
 def test_gamescope_scales_game_resolution_to_native(packages, tmp_path, locations, player):
-    game = make_game(packages, tmp_path, gamescope=True)
+    game = make_game(packages, tmp_path)
 
-    command = launch.prepare(game, player, NATIVE, locations).command
+    command = launch.prepare(game, player, NATIVE, locations, use_gamescope=True).command
 
     separator = command.index("--")
     assert command[:separator] == [
@@ -170,32 +170,32 @@ def test_failing_game_reports_its_log(packages, tmp_path, locations, player):
 
 
 def test_gamescope_draws_the_fps_counter(packages, tmp_path, locations, player):
-    game = make_game(packages, tmp_path, gamescope=True, fps_counter=True)
+    game = make_game(packages, tmp_path, fps_counter=True)
 
-    command = launch.prepare(game, player, NATIVE, locations).command
+    command = launch.prepare(game, player, NATIVE, locations, use_gamescope=True).command
 
     assert "--mangoapp" in command[: command.index("--")]
 
 
 def test_gamescope_grabs_the_cursor(packages, tmp_path, locations, player):
-    game = make_game(packages, tmp_path, gamescope=True, grab_cursor=True)
+    game = make_game(packages, tmp_path, grab_cursor=True)
 
-    command = launch.prepare(game, player, NATIVE, locations).command
+    command = launch.prepare(game, player, NATIVE, locations, use_gamescope=True).command
 
     assert command.index("--force-grab-cursor") < command.index("--")
 
 
 def test_no_fps_counter_by_default(packages, tmp_path, locations, player):
-    game = make_game(packages, tmp_path, gamescope=True)
+    game = make_game(packages, tmp_path)
 
-    assert "--mangoapp" not in launch.prepare(game, player, NATIVE, locations).command
+    assert "--mangoapp" not in launch.prepare(game, player, NATIVE, locations, use_gamescope=True).command
 
 
 def test_gamescope_runs_on_the_gpu_that_drives_the_display(packages, tmp_path, locations, player, monkeypatch):
     monkeypatch.setattr(launch.gpu, "display_gpu", lambda output: "1002:150e")
-    game = make_game(packages, tmp_path, gamescope=True)
+    game = make_game(packages, tmp_path)
 
-    command = launch.prepare(game, player, NATIVE, locations).command
+    command = launch.prepare(game, player, NATIVE, locations, use_gamescope=True).command
 
     assert command[command.index("--prefer-vk-device") + 1] == "1002:150e"
     assert command.index("--prefer-vk-device") < command.index("--")
@@ -203,31 +203,29 @@ def test_gamescope_runs_on_the_gpu_that_drives_the_display(packages, tmp_path, l
 
 def test_gamescope_picks_no_gpu_when_the_display_gpu_is_unknown(packages, tmp_path, locations, player, monkeypatch):
     monkeypatch.setattr(launch.gpu, "display_gpu", lambda output: None)
+    game = make_game(packages, tmp_path)
+
+    assert "--prefer-vk-device" not in launch.prepare(game, player, NATIVE, locations, use_gamescope=True).command
+
+
+def test_no_gamescope_without_the_setting(packages, tmp_path, locations, player):
+    game = make_game(packages, tmp_path)
+
+    assert launch.prepare(game, player, NATIVE, locations).command[0] == "/bin/game"
+
+
+def test_game_json_cannot_turn_gamescope_on(packages, tmp_path, locations, player):
     game = make_game(packages, tmp_path, gamescope=True)
 
-    assert "--prefer-vk-device" not in launch.prepare(game, player, NATIVE, locations).command
+    assert launch.prepare(game, player, NATIVE, locations).command[0] == "/bin/game"
 
 
-def test_setting_turns_gamescope_on_for_a_game_without_it(packages, tmp_path, locations, player):
+def test_game_json_cannot_turn_gamescope_off(packages, tmp_path, locations, player):
     game = make_game(packages, tmp_path, gamescope=False)
 
     command = launch.prepare(game, player, NATIVE, locations, use_gamescope=True).command
 
     assert command[0] == "gamescope"
-
-
-def test_setting_turns_gamescope_off_for_a_game_with_it(packages, tmp_path, locations, player):
-    game = make_game(packages, tmp_path, gamescope=True)
-
-    command = launch.prepare(game, player, NATIVE, locations, use_gamescope=False).command
-
-    assert command[0] != "gamescope"
-
-
-def test_game_decides_without_a_setting(packages, tmp_path, locations, player):
-    game = make_game(packages, tmp_path, gamescope=True)
-
-    assert launch.prepare(game, player, NATIVE, locations).command[0] == "gamescope"
 
 
 def make_entry(tmp_path, prepare_script=None, **overrides):
