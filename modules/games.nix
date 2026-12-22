@@ -63,6 +63,24 @@ in
     (lib.mkIf (cfg.publicKey != null) {
       environment.systemPackages = [ manageEntry ];
 
+      # A shortcut on the player's desktop; the games add theirs when they are installed.
+      # Copied on every boot so that it follows the system, and made executable because
+      # the desktop does not start shortcuts that are not.
+      systemd.services.lanos-manage-shortcut = {
+        description = "Put the Manage Games shortcut on the player's desktop";
+        wantedBy = [ "multi-user.target" ];
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+        };
+        script = ''
+          install -d -o player -g users /home/player/Desktop
+          install -m 755 -o player -g users \
+            ${manageEntry}/share/applications/lanbox-manage.desktop \
+            /home/player/Desktop/lanbox-manage.desktop
+        '';
+      };
+
       # Only the library: a party has no internet, and the library holds the complete
       # closure of the system and every game. Its URL comes from the ESP at boot; a
       # missing include file leaves the stick without any substituter.
