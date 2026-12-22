@@ -28,6 +28,15 @@ let
     categories = [ "Game" ];
     extraConfig."Name[de]" = "Spiele verwalten";
   };
+
+  gamescopeEntry = pkgs.makeDesktopItem {
+    name = "lanos-gamescope";
+    desktopName = "Gamescope on or off";
+    icon = "video-display";
+    exec = "lanbox gamescope";
+    categories = [ "Game" ];
+    extraConfig."Name[de]" = "Gamescope an oder aus";
+  };
 in
 {
   imports = [
@@ -50,8 +59,25 @@ in
       environment.systemPackages = [
         lanbox
         pkgs.mangohud
+        gamescopeEntry
       ];
       environment.sessionVariables.MANGOHUD_CONFIG = "fps_only";
+
+      # A shortcut on the player's desktop, copied like the one for Manage Games below.
+      systemd.services.lanos-gamescope-shortcut = {
+        description = "Put the gamescope shortcut on the player's desktop";
+        wantedBy = [ "multi-user.target" ];
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+        };
+        script = ''
+          install -d -o player -g users /home/player/Desktop
+          install -m 755 -o player -g users \
+            ${gamescopeEntry}/share/applications/lanos-gamescope.desktop \
+            /home/player/Desktop/lanos-gamescope.desktop
+        '';
+      };
 
       # Installed packages link here, writable per-stick game state lives in instances.
       systemd.tmpfiles.rules = [

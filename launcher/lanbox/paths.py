@@ -48,3 +48,7 @@ def applications_dir() -> Path:
 
 def desktop_dir() -> Path:
     return Path(os.environ.get("LANBOX_DESKTOP") or Path.home() / "Desktop")
+
+
+def settings_file() -> Path:
+    return _xdg("XDG_CONFIG_HOME", ".config") / "lanbox" / "settings.toml"
