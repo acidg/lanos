@@ -8,6 +8,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import configure, instance
+from . import gpu
 from .display import Mode
 from .manifest import Game
 from .profile import Profile
@@ -40,10 +41,17 @@ class Prepared:
     cwd: Path
 
 
-def gamescope_command(native: Mode, values: dict[str, str], fps_counter: bool) -> list[str]:
+def gamescope_command(
+    native: Mode,
+    values: dict[str, str],
+    fps_counter: bool,
+    display_gpu: str | None = None,
+) -> list[str]:
     """Fullscreen at the native resolution, with the game rendering at the resolution
     it asked for; gamescope scales it, so the display never switches modes. gamescope
-    draws the frame rate itself, which works whatever the game renders with."""
+    draws the frame rate itself, which works whatever the game renders with. It runs on
+    the GPU that drives the display, as the desktop rejects its buffers otherwise; the
+    game keeps rendering on whichever GPU it picks."""
     command = [
         "gamescope",
         "-W", str(native.width),
@@ -55,6 +63,8 @@ def gamescope_command(native: Mode, values: dict[str, str], fps_counter: bool) -
     ]  # fmt: skip
     if fps_counter:
         command.append("--mangoapp")
+    if display_gpu:
+        command += ["--prefer-vk-device", display_gpu]
     return command + ["--"]
 
 
@@ -68,7 +78,10 @@ def prepare(game: Game, profile: Profile, native: Mode, where: Locations) -> Pre
 
     command = configure.render_command(game, values)
     if game.gamescope:
-        command = gamescope_command(native, values, game.fps_counter) + command
+        command = (
+            gamescope_command(native, values, game.fps_counter, gpu.display_gpu(native.output))
+            + command
+        )
     directory = Path(configure.render(game.directory, values, f"{game.id} directory"))
     return Prepared(command, configure.render_env(game, values), directory)
 
