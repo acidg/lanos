@@ -48,14 +48,19 @@ read -rp "Everything on $dev will be erased. Type the device path to continue: "
 
 bmaptool=$(nix build --inputs-from "$repo" --no-link --print-out-paths nixpkgs#bmaptool)/bin/bmaptool
 
-# Ask for the password once, then keep sudo's timestamp fresh during the long copy, so
-# the following steps do not prompt again while nobody is watching.
-sudo -v
-while sudo -n -v 2> /dev/null; do sleep 60; done &
-keepalive=$!
-trap 'kill "$keepalive" 2> /dev/null' EXIT
+# Writing needs root unless the device is writable for this user, e.g. through the disk
+# group. Ask for the password once, then keep sudo's timestamp fresh during the long
+# copy, so the following steps do not prompt again while nobody is watching.
+sudo=()
+if [[ ! -w $dev ]]; then
+  sudo=(sudo)
+  sudo -v
+  while sudo -n -v 2> /dev/null; do sleep 60; done &
+  keepalive=$!
+  trap 'kill "$keepalive" 2> /dev/null' EXIT
+fi
 
-sudo "$bmaptool" copy --bmap "$bmap" "$image" "$dev"
+"${sudo[@]}" "$bmaptool" copy --bmap "$bmap" "$image" "$dev"
 "$repo/scripts/set-library.sh" "$dev" "$url"
 
 if [[ -f $key ]]; then
